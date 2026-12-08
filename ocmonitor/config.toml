@@ -73,6 +73,8 @@ display_format = "symbol_prefix"
 # Live rate fetching from frankfurter.dev (free, no API key required)
 remote_rates = false
 remote_rates_url = "https://api.frankfurter.dev/v1/latest?base=USD"
+# Same response shape, asked only when remote_rates_url fails ("" disables it)
+remote_rates_fallback_url = "https://allratestoday.com/api/compat/frankfurter/latest?base=USD"
 remote_rates_timeout_seconds = 8
 remote_rates_cache_ttl_hours = 24
 remote_rates_cache_path = "~/.cache/ocmonitor/exchange_rates.json"

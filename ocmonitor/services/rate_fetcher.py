@@ -114,17 +114,24 @@ def get_exchange_rate(currency_config) -> Optional[Decimal]:
             except (ValueError, TypeError):
                 pass
 
-        # Fetch fresh data
+        # Fetch fresh data, trying the fallback URL only if the primary fails
+        source_url = currency_config.remote_rates_url
         payload = fetch_exchange_rates(
-            currency_config.remote_rates_url,
+            source_url,
             currency_config.remote_rates_timeout_seconds,
         )
+        if payload is None and currency_config.remote_rates_fallback_url:
+            source_url = currency_config.remote_rates_fallback_url
+            payload = fetch_exchange_rates(
+                source_url,
+                currency_config.remote_rates_timeout_seconds,
+            )
 
         if payload is not None:
             # Create new envelope
             new_envelope = {
                 "schema_version": 1,
-                "source_url": currency_config.remote_rates_url,
+                "source_url": source_url,
                 "fetched_at": now.isoformat(),
                 "expires_at": (
                     now + timedelta(hours=currency_config.remote_rates_cache_ttl_hours)
