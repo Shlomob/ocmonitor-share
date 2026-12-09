@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opencode-monitor"
-version = "1.0.5"
+version = "1.0.6"
 description = "Analytics and monitoring tool for OpenCode AI coding sessions"
 readme = "README.md"
 requires-python = ">=3.8"
