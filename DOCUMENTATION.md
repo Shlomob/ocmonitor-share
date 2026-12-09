@@ -29,7 +29,7 @@ Welcome to the complete documentation for OpenCode Monitor, a powerful CLI tool 
 ### Prerequisites
 
 Before installing OpenCode Monitor, ensure you have:
-- **Python 3.8+** installed on your system
+- **Python 3.9+** installed on your system
 - **pip** package manager (or **pipx** for isolated installs)
 - **OpenCode AI** installed and configured
 
@@ -78,7 +78,7 @@ cd ocmonitor-share
 ```
 
 The installer will:
-- ✅ Check Python version compatibility (3.8+)
+- ✅ Check Python version compatibility (3.9+)
 - ✅ Create a virtual environment
 - ✅ Install all required dependencies from `pyproject.toml`
 - ✅ Configure PATH settings automatically
@@ -680,7 +680,7 @@ enable_warnings = true
 [metrics]
 # Prometheus metrics server configuration
 port = 9090
-host = "0.0.0.0"
+host = "127.0.0.1"  # use "0.0.0.0" to expose on all interfaces (unauthenticated)
 
 [currency]
 # Display currency (ISO 4217 code): USD, GBP, EUR, CNY, JPY, INR, or custom
@@ -1133,8 +1133,9 @@ ocmonitor metrics
 # Custom port
 ocmonitor metrics --port 8080
 
-# Custom host and port
-ocmonitor metrics --host 127.0.0.1 --port 9090
+# Expose on all interfaces (e.g. Docker or a remote Prometheus).
+# The endpoint has no authentication; it shows per-model spend and project names.
+ocmonitor metrics --host 0.0.0.0 --port 9090
 ```
 
 **Startup Banner:**
@@ -1143,7 +1144,7 @@ ocmonitor metrics --host 127.0.0.1 --port 9090
   📊 OpenCode Monitor Metrics Server
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-🌐 Endpoint: http://0.0.0.0:9090/metrics
+🌐 Endpoint: http://127.0.0.1:9090/metrics
 
 Press Ctrl+C to stop
 ```
@@ -1227,13 +1228,13 @@ Add to `~/.config/ocmonitor/config.toml`:
 ```toml
 [metrics]
 port = 9090
-host = "0.0.0.0"
+host = "127.0.0.1"  # default; "0.0.0.0" exposes the endpoint on all interfaces
 ```
 
 **Environment Variables:**
 ```bash
 export OCMONITOR_METRICS_PORT=9090
-export OCMONITOR_METRICS_HOST=0.0.0.0
+export OCMONITOR_METRICS_HOST=127.0.0.1
 ```
 
 ### How It Works
@@ -1816,7 +1817,7 @@ pipx install .
 **Option 2: Fix pip installation**
 ```bash
 # Check Python version
-python3 --version  # Should be 3.8+
+python3 --version  # Should be 3.9+
 
 # Reinstall dependencies
 python3 -m pip install -r requirements.txt --force-reinstall

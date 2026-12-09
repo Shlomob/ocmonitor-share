@@ -120,6 +120,27 @@ def test_model_queries_v2(v2_db: Path):
     assert stats.total_tokens.input == 150
 
 
+def test_model_detail_cost_uses_stored_cost_and_cache_prices(v2_db: Path):
+    """Model detail must price cache tokens and prefer OpenCode's stored cost.
+
+    m2 has stored cost 0.25; m5 has none and is priced from the table:
+    50 input * 1 + 10 output * 2 + 5 cache read * 4 = 90 per 1M tokens.
+    """
+    from decimal import Decimal
+    from ocmonitor.config import ModelPricing
+
+    pricing = {
+        "openai/gpt-5.5": ModelPricing(
+            input=Decimal("1"), output=Decimal("2"),
+            cacheRead=Decimal("4"), cacheWrite=Decimal("8"),
+            contextWindow=400000, sessionQuota=Decimal("0"),
+        )
+    }
+    stats = SQLiteProcessor.get_model_detail_stats("gpt-5.5", pricing, v2_db)
+
+    assert stats.total_cost == Decimal("0.25") + Decimal("90") / Decimal("1000000")
+
+
 def test_database_stats_v2(v2_db: Path):
     stats = SQLiteProcessor.get_database_stats(v2_db)
 

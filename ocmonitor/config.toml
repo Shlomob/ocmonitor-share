@@ -50,7 +50,9 @@ recent_sessions_limit = 50
 [metrics]
 # Prometheus metrics server settings
 port = 9090
-host = "0.0.0.0"
+# Localhost only by default. Use "0.0.0.0" to expose on all interfaces
+# (e.g. for Docker or a remote Prometheus); the endpoint is unauthenticated.
+host = "127.0.0.1"
 
 [currency]
 # Display currency (ISO 4217 code): USD, GBP, EUR, CNY, JPY, INR, or any custom

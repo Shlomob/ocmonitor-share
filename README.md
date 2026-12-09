@@ -1,7 +1,7 @@
 # 📊 OpenCode Monitor
 
 [![PyPI version](https://img.shields.io/pypi/v/opencode-monitor.svg)](https://pypi.org/project/opencode-monitor/)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 **OpenCode Monitor is a CLI tool for monitoring and analyzing OpenCode AI coding sessions.**
@@ -440,7 +440,7 @@ remote_cache_ttl_hours = 24
 [metrics]
 # Prometheus metrics server configuration
 port = 9090
-host = "0.0.0.0"
+host = "127.0.0.1"  # use "0.0.0.0" to expose on all interfaces (unauthenticated)
 
 [currency]
 # Display currency (ISO 4217 code): USD, GBP, EUR, CNY, JPY, INR, or custom
@@ -539,7 +539,7 @@ Currencies like JPY automatically use 0 decimal places unless explicitly configu
 ## 🛠️ Development
 
 ### Prerequisites
-- Python 3.8+
+- Python 3.9+
 - pip package manager
 
 ### Setting Up Development Environment

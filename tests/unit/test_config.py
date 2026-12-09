@@ -530,7 +530,7 @@ class TestMetricsConfig:
         """Test default metrics configuration values."""
         config = MetricsConfig()
         assert config.port == 9090
-        assert config.host == "0.0.0.0"
+        assert config.host == "127.0.0.1"
 
     def test_metrics_config_in_main_config(self):
         """Test that Config has a metrics attribute."""

@@ -93,7 +93,7 @@ class AnalyticsConfig(BaseModel):
 class MetricsConfig(BaseModel):
     """Configuration for Prometheus metrics server."""
     port: int = Field(default=9090, ge=1024, le=65535)
-    host: str = Field(default="0.0.0.0")
+    host: str = Field(default="127.0.0.1")
 
 
 class CurrencyConfig(BaseModel):

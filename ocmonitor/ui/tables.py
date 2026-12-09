@@ -6,6 +6,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 from rich.panel import Panel
+from rich.markup import escape
 
 from ..models.session import SessionData, TokenUsage
 from ..models.analytics import DailyUsage, ModelUsageStats, ModelDetailStats
@@ -166,7 +167,7 @@ class TableFormatter:
                 table.add_row(
                     start_time,
                     duration,
-                    session_display,
+                    Text(session_display),
                     provider_text,
                     model_text,
                     self.format_number(stats['files']),
@@ -207,7 +208,7 @@ class TableFormatter:
                         force_recalculate: bool = False) -> Table:
         """Create a table for a single session using semantic theme styles."""
         table = Table(
-            title=f"Session: {session.display_title}",
+            title=f"Session: {escape(session.display_title)}",
             show_header=True,
             header_style="table.header",
             title_style="table.title"
@@ -647,7 +648,7 @@ class TableFormatter:
 
         return Panel(
             "\n".join(lines),
-            title=f"Model Detail: {stats.model_name}",
+            title=f"Model Detail: {escape(stats.model_name)}",
             title_align="left",
             border_style="table.header",
         )
@@ -663,7 +664,7 @@ class TableFormatter:
             Rich Table with tool usage breakdown
         """
         table = Table(
-            title=f"Tool Usage for {model_name}",
+            title=f"Tool Usage for {escape(model_name)}",
             show_header=True,
             header_style="table.header",
             title_style="table.title",
@@ -686,7 +687,7 @@ class TableFormatter:
                 rate_style = "status.error"
 
             table.add_row(
-                tool.tool_name,
+                Text(tool.tool_name),
                 self.format_number(tool.total_calls),
                 self.format_number(tool.success_count),
                 self.format_number(tool.failure_count),

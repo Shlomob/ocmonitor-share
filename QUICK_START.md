@@ -4,7 +4,7 @@ Get up and running with OpenCode Monitor in just a few minutes!
 
 ## 📋 Prerequisites
 
-- Python 3.7 or higher
+- Python 3.9 or higher
 - pip package manager
 - OpenCode session data: the SQLite database at `~/.local/share/opencode/opencode.db` (OpenCode v1.2.0+ and v2), or JSON files in `~/.local/share/opencode/storage/message/` for older versions
 

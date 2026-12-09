@@ -2,7 +2,7 @@
 
 import statistics
 from datetime import datetime, date, timedelta
-from typing import List, Dict, Any, Optional, Set
+from typing import List, Dict, Any, Optional, Set, Tuple
 from decimal import Decimal
 from pydantic import BaseModel, Field, computed_field
 from collections import defaultdict
@@ -353,13 +353,27 @@ class TimeframeAnalyzer:
 
     @staticmethod
     def create_monthly_breakdown(weekly_usage: List[WeeklyUsage]) -> List[MonthlyUsage]:
-        """Create monthly breakdown from weekly usage."""
-        monthly_data = defaultdict(list)
+        """Create monthly breakdown from weekly usage.
+
+        Each day is assigned to its own calendar month. A week that spans a
+        month boundary is split, so each month holds a partial copy of that
+        week containing only its own days (the copy keeps the full week's
+        start/end dates and ISO week number for reference).
+        """
+        monthly_data: Dict[Tuple[int, int], List[WeeklyUsage]] = defaultdict(list)
 
         for week in weekly_usage:
-            # Assign week to month based on start date
-            month_key = (week.start_date.year, week.start_date.month)
-            monthly_data[month_key].append(week)
+            days_by_month: Dict[Tuple[int, int], List[DailyUsage]] = defaultdict(list)
+            for day in week.daily_usage:
+                days_by_month[(day.date.year, day.date.month)].append(day)
+
+            for month_key, days in days_by_month.items():
+                if len(days_by_month) == 1:
+                    monthly_data[month_key].append(week)
+                else:
+                    monthly_data[month_key].append(
+                        week.model_copy(update={"daily_usage": days})
+                    )
 
         return [
             MonthlyUsage(year=year, month=month, weekly_usage=weeks)

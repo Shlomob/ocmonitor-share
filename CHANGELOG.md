@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Bug Fixes
 
 - **Progress bar width is now fixed** — `TableFormatter.create_progress_bar`, `DashboardUI.create_progress_bar` / `create_compact_progress_bar`, and `utils.formatting.TableFormatter.create_progress_bar` clamp the fill computation to `[0, 100]`. Percentages above 100 previously widened the bar past its configured width and negative values shrank it, misaligning the Session Quota column. The `NNN.N%` label is unchanged and still prints the raw value
+- **Session titles, project names, model and tool names no longer break the output** — they were interpolated into Rich markup unescaped, so a title like `Fix [/api] route` crashed `sessions`, `session`, `export` and the live dashboard, and `[red]…[/red]` in a title silently lost text. User data is now escaped in report tables, the live dashboard and the workflow picker
+- **Live dashboard context bars and tok/s now work in SQLite mode** — per-model context and output rates were keyed by bare model ID while the dashboard looked them up by `provider/model`, so context always showed 0% and the rate never appeared. The per-model tool grid header (tokens, cost, context, rate) is shown again
+- **`ocmonitor model` detail cost** — cache read/write tokens were priced at $0 (wrong attribute names), and OpenCode's stored cost was ignored. It now uses stored cost where present and prices the remaining tokens, including cache, from the pricing table, matching the other reports
+- **Monthly report assigns each day to its own month** — months were built from Monday-start weeks keyed by the week's start date, so e.g. Sat 2026-10-03 was reported under 2026-09 and 2 January under the previous December (even with `--year`). Weeks spanning a month boundary are now split between both months
+- **`ocmonitor export session <dir>` works** — it previously always failed with "unexpected keyword argument 'path'"
+- **`--limit`, `live --interval` and `metrics --port` reject out-of-range values** — `--limit 0` returned every session, `--limit -1` all but one, and `--interval 0` made the live loop re-query the database with no pause
+
+### 🔒 Security
+
+- **Metrics server binds to `127.0.0.1` by default** (was `0.0.0.0`). The `/metrics` endpoint is unauthenticated and exposes per-model spend and project names, so it is no longer reachable from the local network unless you opt in with `--host 0.0.0.0` or `[metrics] host = "0.0.0.0"`
+
+### ⚠️ Breaking Changes
+
+- **Python 3.9+ is required** — the code already used Python 3.9 syntax, so installs on 3.8 crashed at startup. `requires-python`, classifiers, docs and `install.sh` now say 3.9+ (3.13 added to classifiers)
+- **Metrics default host changed** — setups that scrape `ocmonitor metrics` from another machine or container must now set the host explicitly (see Security)
 
 ### ✨ Improvements
 

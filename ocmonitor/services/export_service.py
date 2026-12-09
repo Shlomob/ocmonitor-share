@@ -208,7 +208,7 @@ class ExportService:
         Returns:
             Data suitable for export
         """
-        if report_type == "single_session":
+        if report_type in ("session", "single_session"):
             # For single session, export interaction details
             session = report_data.get('session')
             if session:

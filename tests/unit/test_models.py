@@ -1032,6 +1032,51 @@ class TestInteractionDateAttribution:
         assert len(monthly) == 1
         assert monthly[0].total_sessions == 1
 
+    def test_monthly_breakdown_uses_each_days_own_month(self, tmp_path):
+        """A week that straddles a month boundary is split between both months."""
+        from ocmonitor.models.analytics import TimeframeAnalyzer
+
+        # Week of Mon 2026-09-28 .. Sun 2026-10-04
+        sept_day = datetime(2026, 9, 30, 9, 0, 0)
+        oct_day = datetime(2026, 10, 3, 9, 0, 0)
+
+        session = SessionData(
+            session_id="ses_boundary",
+            session_path=tmp_path / "ses_boundary",
+            files=[
+                self._make_file(tmp_path, "inter_sep", sept_day, 100),
+                self._make_file(tmp_path, "inter_oct", oct_day, 200),
+            ],
+        )
+
+        daily = TimeframeAnalyzer.create_daily_breakdown([session])
+        weekly = TimeframeAnalyzer.create_weekly_breakdown(daily)
+        monthly = TimeframeAnalyzer.create_monthly_breakdown(weekly)
+
+        assert len(weekly) == 1
+        assert [(m.year, m.month) for m in monthly] == [(2026, 9), (2026, 10)]
+        assert [m.total_tokens.input for m in monthly] == [100, 200]
+        assert [m.total_interactions for m in monthly] == [1, 1]
+        # The original week is not mutated by the split
+        assert weekly[0].total_tokens.input == 300
+
+    def test_monthly_breakdown_early_january_is_not_previous_december(self, tmp_path):
+        """Fri 2026-01-02 belongs to 2026-01, not to the week-start month 2025-12."""
+        from ocmonitor.models.analytics import TimeframeAnalyzer
+
+        session = SessionData(
+            session_id="ses_newyear",
+            session_path=tmp_path / "ses_newyear",
+            files=[self._make_file(tmp_path, "inter_jan", datetime(2026, 1, 2, 12, 0, 0), 100)],
+        )
+
+        daily = TimeframeAnalyzer.create_daily_breakdown([session])
+        monthly = TimeframeAnalyzer.create_monthly_breakdown(
+            TimeframeAnalyzer.create_weekly_breakdown(daily)
+        )
+
+        assert [(m.year, m.month) for m in monthly] == [(2026, 1)]
+
     def test_model_breakdown_filters_by_interaction_date_not_session_start(self, tmp_path, pricing_data):
         """Model breakdown should include only interactions in the date window."""
         from ocmonitor.models.analytics import TimeframeAnalyzer

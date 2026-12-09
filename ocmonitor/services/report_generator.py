@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 
 from ..models.analytics import (
@@ -789,7 +790,7 @@ class ReportGenerator:
         # Show health warnings if any
         if health["warnings"]:
             warning_text = "\n".join(
-                [f"⚠️  {warning}" for warning in health["warnings"]]
+                [f"⚠️  {escape(warning)}" for warning in health["warnings"]]
             )
             warning_panel = Panel(
                 warning_text, title="Warnings", border_style="status.warning"
@@ -883,10 +884,10 @@ class ReportGenerator:
 
                 table.add_row(
                     f"[table.row.time]{start_time}[/table.row.time]",
-                    f"[table.row.main]{title}[/table.row.main]",
-                    f"[table.row.project]{workflow.project_name[:15]}[/table.row.project]",
-                    f"[table.row.model]{provider}[/table.row.model]",
-                    f"[table.row.model]{model}[/table.row.model]",
+                    f"[table.row.main]{escape(title)}[/table.row.main]",
+                    f"[table.row.project]{escape(workflow.project_name[:15])}[/table.row.project]",
+                    f"[table.row.model]{escape(provider)}[/table.row.model]",
+                    f"[table.row.model]{escape(model)}[/table.row.model]",
                     f"[table.row.model]+{workflow.sub_agent_count}[/table.row.model]",
                     f"[status.success]{sum(s.interaction_count for s in workflow.all_sessions)}[/status.success]",
                     f"[table.row.tokens]{workflow.total_tokens.total:,}[/table.row.tokens]",
@@ -916,11 +917,11 @@ class ReportGenerator:
 
                 table.add_row(
                     "",  # No separate start time for sub-rows
-                    f"  ├─ {main_title}",
+                    f"  ├─ {escape(main_title)}",
                     "",
-                    provider,
-                    model,
-                    main.agent or "main",
+                    escape(provider),
+                    escape(model),
+                    escape(main.agent or "main"),
                     f"{main.interaction_count}",
                     f"{main.total_tokens.total:,}",
                     self._fmt_cost(main_cost),
@@ -951,11 +952,11 @@ class ReportGenerator:
 
                     table.add_row(
                         "",  # No separate start time for sub-rows
-                        f"{prefix} {sub_title}",
+                        f"{prefix} {escape(sub_title)}",
                         "",
-                        provider,
-                        model,
-                        sub.agent or "sub",
+                        escape(provider),
+                        escape(model),
+                        escape(sub.agent or "sub"),
                         f"{sub.interaction_count}",
                         f"{sub.total_tokens.total:,}",
                         self._fmt_cost(sub_cost),
@@ -991,11 +992,11 @@ class ReportGenerator:
 
                 table.add_row(
                     start_time,
-                    title,
-                    main.project_name[:15],
-                    provider,
-                    model,
-                    main.agent or "-",
+                    escape(title),
+                    escape(main.project_name[:15]),
+                    escape(provider),
+                    escape(model),
+                    escape(main.agent or "-"),
                     f"{main.interaction_count}",
                     f"{main.total_tokens.total:,}",
                     self._fmt_cost(main_cost),
@@ -1072,7 +1073,7 @@ class ReportGenerator:
                 )
                 for row in model_breakdown:
                     table.add_row(
-                        f"  ↳ {row['model']}",
+                        f"  ↳ {escape(row['model'])}",
                         f"{row['sessions']}",
                         f"{row['interactions']}",
                         f"{row['input_tokens']:,}",
@@ -1149,7 +1150,7 @@ class ReportGenerator:
                 for row in model_breakdown:
                     table.add_row(
                         "",
-                        f"  ↳ {row['model']}",
+                        f"  ↳ {escape(row['model'])}",
                         f"{row['sessions']}",
                         f"{row['interactions']}",
                         f"{row['tokens']:,}",
@@ -1204,7 +1205,7 @@ class ReportGenerator:
                 )
                 for row in model_breakdown:
                     table.add_row(
-                        f"  ↳ {row['model']}",
+                        f"  ↳ {escape(row['model'])}",
                         f"{row['sessions']}",
                         f"{row['interactions']}",
                         f"{row['tokens']:,}",
@@ -1248,12 +1249,12 @@ class ReportGenerator:
                 models_display = models_display[:37] + "..."
 
             table.add_row(
-                project.project_name,
+                escape(project.project_name),
                 f"{project.total_sessions}",
                 f"{project.total_interactions}",
                 f"{project.total_tokens.total:,}",
                 self._fmt_cost(project.total_cost),
-                models_display,
+                escape(models_display),
             )
 
         self.console.print(table)

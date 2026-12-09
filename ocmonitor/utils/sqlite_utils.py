@@ -1069,6 +1069,10 @@ class SQLiteProcessor:
         conn = cls._get_connection(db_path)
         try:
             schema = cls._get_schema(conn)
+            stored_cost_expr = (
+                "COALESCE(CASE WHEN json_type(m.data, '$.cost') IN ('integer', 'real') "
+                "THEN json_extract(m.data, '$.cost') END, 0)"
+            )
             # Query 1: Basic aggregate stats
             row = conn.execute(
                 f"""
@@ -1086,7 +1090,20 @@ class SQLiteProcessor:
                     SUM(MAX(0, COALESCE(json_extract(m.data, '$.tokens.input'), 0))) as input_tokens,
                     SUM(MAX(0, COALESCE(json_extract(m.data, '$.tokens.output'), 0))) as output_tokens,
                     SUM(MAX(0, COALESCE(json_extract(m.data, '$.tokens.cache.read'), 0))) as cache_read,
-                    SUM(MAX(0, COALESCE(json_extract(m.data, '$.tokens.cache.write'), 0))) as cache_write
+                    SUM(MAX(0, COALESCE(json_extract(m.data, '$.tokens.cache.write'), 0))) as cache_write,
+                    -- Stored cost wins where OpenCode recorded one (same rule as
+                    -- InteractionFile.calculate_cost); tokens of the remaining
+                    -- rows are priced from the pricing table below.
+                    SUM(CASE WHEN {stored_cost_expr} > 0
+                        THEN {stored_cost_expr} ELSE 0 END) as stored_cost,
+                    SUM(CASE WHEN {stored_cost_expr} > 0 THEN 0 ELSE
+                        MAX(0, COALESCE(json_extract(m.data, '$.tokens.input'), 0)) END) as unpriced_input,
+                    SUM(CASE WHEN {stored_cost_expr} > 0 THEN 0 ELSE
+                        MAX(0, COALESCE(json_extract(m.data, '$.tokens.output'), 0)) END) as unpriced_output,
+                    SUM(CASE WHEN {stored_cost_expr} > 0 THEN 0 ELSE
+                        MAX(0, COALESCE(json_extract(m.data, '$.tokens.cache.read'), 0)) END) as unpriced_cache_read,
+                    SUM(CASE WHEN {stored_cost_expr} > 0 THEN 0 ELSE
+                        MAX(0, COALESCE(json_extract(m.data, '$.tokens.cache.write'), 0)) END) as unpriced_cache_write
                 FROM {schema['message']} m
                 WHERE json_valid(m.data) = 1
                   AND {schema['is_assistant']}
@@ -1119,24 +1136,22 @@ class SQLiteProcessor:
                 cache_write=max(0, row["cache_write"] or 0),
             )
 
-            # Calculate cost using pricing data
-            total_cost = Decimal('0.0')
+            # Calculate cost: stored cost where OpenCode recorded one, plus
+            # table pricing for the tokens of rows without a stored cost.
+            million = Decimal('1000000')
+            total_cost = Decimal(str(row["stored_cost"] or 0))
             model_pricing = FileProcessor.lookup_pricing(
                 pricing_data,
                 model_id=model_name,
                 provider_id=None,
             )
             if model_pricing:
-                price_input = getattr(model_pricing, 'input', 0) or 0
-                price_output = getattr(model_pricing, 'output', 0) or 0
-                price_cache_read = getattr(model_pricing, 'cacheRead', 0) or 0
-                price_cache_write = getattr(model_pricing, 'cacheWrite', 0) or 0
-                total_cost = (
-                    Decimal(str(tokens.input)) * Decimal(str(price_input)) / Decimal('1000000')
-                    + Decimal(str(tokens.output)) * Decimal(str(price_output)) / Decimal('1000000')
-                    + Decimal(str(tokens.cache_read)) * Decimal(str(price_cache_read)) / Decimal('1000000')
-                    + Decimal(str(tokens.cache_write)) * Decimal(str(price_cache_write)) / Decimal('1000000')
-                )
+                total_cost += (
+                    Decimal(max(0, row["unpriced_input"] or 0)) * model_pricing.input
+                    + Decimal(max(0, row["unpriced_output"] or 0)) * model_pricing.output
+                    + Decimal(max(0, row["unpriced_cache_read"] or 0)) * model_pricing.cache_read
+                    + Decimal(max(0, row["unpriced_cache_write"] or 0)) * model_pricing.cache_write
+                ) / million
 
             total_sessions = row["total_sessions"]
             total_days = row["total_days"]

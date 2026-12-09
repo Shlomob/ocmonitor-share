@@ -1407,5 +1407,6 @@ class TestLiveMonitorProviderAwareRegressions:
 
         result = monitor._get_session_context_usage(session)
 
-        assert "claude-sonnet-4.5" in result
-        assert result["claude-sonnet-4.5"]["context_window"] == 100000
+        # Keyed by display model so it matches SessionData.get_model_breakdown()
+        assert "github-copilot/claude-sonnet-4.5" in result
+        assert result["github-copilot/claude-sonnet-4.5"]["context_window"] == 100000

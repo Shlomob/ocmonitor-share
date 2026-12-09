@@ -14,6 +14,7 @@ from rich.layout import Layout
 from rich.live import Live
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from ..config import ModelPricing, PathsConfig
 from ..models.session import InteractionFile, SessionData, TokenUsage
@@ -373,11 +374,11 @@ class LiveMonitor:
             )
             table.add_row(
                 str(idx),
-                str(descriptor["display_title"]),
-                str(descriptor["project_name"]),
+                Text(str(descriptor["display_title"])),
+                Text(str(descriptor["project_name"])),
                 workflow_size,
                 self._format_relative_time(descriptor["last_activity_ts"]),
-                str(descriptor["workflow_id"]),
+                Text(str(descriptor["workflow_id"])),
             )
         self.console.print(table)
 
@@ -1051,16 +1052,16 @@ class LiveMonitor:
             session: Session to analyze
 
         Returns:
-            Dict mapping model_id to p50 output tokens per second
+            Dict mapping display model (provider/model) to p50 output tokens per second
         """
         if not session.files:
             return {}
 
         model_files: Dict[str, List[InteractionFile]] = {}
         for f in session.non_zero_token_files:
-            if f.model_id not in model_files:
-                model_files[f.model_id] = []
-            model_files[f.model_id].append(f)
+            if f.display_model not in model_files:
+                model_files[f.display_model] = []
+            model_files[f.display_model].append(f)
 
         result = {}
         for model_id, files in model_files.items():
@@ -1079,17 +1080,17 @@ class LiveMonitor:
             session: Session to analyze
 
         Returns:
-            Dict mapping model_id to context usage info (context_size, context_window, usage_percentage)
+            Dict mapping display model (provider/model) to context usage info (context_size, context_window, usage_percentage)
         """
         if not session.files:
             return {}
 
         model_most_recent: Dict[str, InteractionFile] = {}
         for f in session.non_zero_token_files:
-            if f.model_id not in model_most_recent:
-                model_most_recent[f.model_id] = f
-            elif f.modification_time > model_most_recent[f.model_id].modification_time:
-                model_most_recent[f.model_id] = f
+            if f.display_model not in model_most_recent:
+                model_most_recent[f.display_model] = f
+            elif f.modification_time > model_most_recent[f.display_model].modification_time:
+                model_most_recent[f.display_model] = f
 
         result = {}
         default_context_window = 200000
@@ -1187,14 +1188,14 @@ class LiveMonitor:
             workflow: Workflow containing all sessions
 
         Returns:
-            Dict mapping model_id to p50 output tokens per second
+            Dict mapping display model (provider/model) to p50 output tokens per second
         """
         model_files: Dict[str, List[InteractionFile]] = {}
         for session in workflow.all_sessions:
             for f in session.non_zero_token_files:
-                if f.model_id not in model_files:
-                    model_files[f.model_id] = []
-                model_files[f.model_id].append(f)
+                if f.display_model not in model_files:
+                    model_files[f.display_model] = []
+                model_files[f.display_model].append(f)
 
         if not model_files:
             return {}
@@ -1216,7 +1217,7 @@ class LiveMonitor:
             workflow: Workflow containing all sessions
 
         Returns:
-            Dict mapping model_id to context usage info (context_size, context_window, usage_percentage)
+            Dict mapping display model (provider/model) to context usage info (context_size, context_window, usage_percentage)
         """
         all_files: List[InteractionFile] = []
         for session in workflow.all_sessions:
@@ -1227,10 +1228,10 @@ class LiveMonitor:
 
         model_most_recent: Dict[str, InteractionFile] = {}
         for f in all_files:
-            if f.model_id not in model_most_recent:
-                model_most_recent[f.model_id] = f
-            elif f.modification_time > model_most_recent[f.model_id].modification_time:
-                model_most_recent[f.model_id] = f
+            if f.display_model not in model_most_recent:
+                model_most_recent[f.display_model] = f
+            elif f.modification_time > model_most_recent[f.display_model].modification_time:
+                model_most_recent[f.display_model] = f
 
         result = {}
         default_context_window = 200000
@@ -1876,14 +1877,14 @@ class LiveMonitor:
             workflow: Workflow dict from SQLite
 
         Returns:
-            Dict mapping model_id to p50 output tokens per second
+            Dict mapping display model (provider/model) to p50 output tokens per second
         """
         model_files: Dict[str, List[InteractionFile]] = {}
         for session in workflow["all_sessions"]:
             for f in session.non_zero_token_files:
-                if f.model_id not in model_files:
-                    model_files[f.model_id] = []
-                model_files[f.model_id].append(f)
+                if f.display_model not in model_files:
+                    model_files[f.display_model] = []
+                model_files[f.display_model].append(f)
 
         if not model_files:
             return {}
@@ -1905,7 +1906,7 @@ class LiveMonitor:
             workflow: Workflow dict from SQLite
 
         Returns:
-            Dict mapping model_id to context usage info
+            Dict mapping display model (provider/model) to context usage info
         """
         all_files = []
         for session in workflow["all_sessions"]:
@@ -1916,17 +1917,17 @@ class LiveMonitor:
 
         model_most_recent: Dict[str, Any] = {}
         for f in all_files:
-            if f.model_id not in model_most_recent:
-                model_most_recent[f.model_id] = f
+            if f.display_model not in model_most_recent:
+                model_most_recent[f.display_model] = f
             elif f.time_data and f.time_data.created:
-                existing = model_most_recent[f.model_id]
+                existing = model_most_recent[f.display_model]
                 existing_time = (
                     existing.time_data.created
                     if existing.time_data and existing.time_data.created
                     else 0
                 )
                 if f.time_data.created > existing_time:
-                    model_most_recent[f.model_id] = f
+                    model_most_recent[f.display_model] = f
 
         result = {}
         default_context_window = 200000

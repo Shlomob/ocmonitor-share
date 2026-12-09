@@ -161,7 +161,7 @@ class OCMonitorCollector:
 class MetricsServer:
     """Lightweight HTTP server exposing Prometheus metrics."""
 
-    def __init__(self, pricing_data: Dict[str, ModelPricing], host: str = "0.0.0.0", port: int = 9090):
+    def __init__(self, pricing_data: Dict[str, ModelPricing], host: str = "127.0.0.1", port: int = 9090):
         """Store server bind settings and pricing data for metric collection."""
         self.pricing_data = pricing_data
         self.host = host

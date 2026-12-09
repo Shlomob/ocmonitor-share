@@ -121,7 +121,7 @@ _PATH_PLACEHOLDER = object()
 _REPORT_METHOD_MAP = {
     "session": {
         "method": "generate_single_session_report",
-        "params": {"path": _PATH_PLACEHOLDER, "output_format": "json"},
+        "params": {"session_path": _PATH_PLACEHOLDER, "output_format": "table"},
     },
     "sessions": {
         "method": "generate_sessions_summary_report",
@@ -318,7 +318,7 @@ def session(ctx: click.Context, path: Optional[str], output_format: str, recalcu
     help="Output format",
 )
 @click.option(
-    "--limit", "-l", type=int, default=None, help="Limit number of sessions to analyze"
+    "--limit", "-l", type=click.IntRange(min=1), default=None, help="Limit number of sessions to analyze"
 )
 @click.option(
     "--no-group", is_flag=True, help="Show sessions without workflow grouping"
@@ -482,7 +482,7 @@ def _display_validation_results(console, validation: dict, ctx) -> bool:
 @cli.command()
 @click.argument("path", type=click.Path(exists=True), required=False)
 @click.option(
-    "--interval", "-i", type=int, default=None, help="Update interval in seconds"
+    "--interval", "-i", type=click.IntRange(min=1), default=None, help="Update interval in seconds"
 )
 @click.option("--no-color", is_flag=True, help="Disable colored output")
 @click.option(
@@ -1125,10 +1125,10 @@ def config_set(ctx: click.Context, key: str, value: str):
 
 
 @cli.command()
-@click.option("--port", "-p", type=int, default=None,
+@click.option("--port", "-p", type=click.IntRange(1, 65535), default=None,
               help="Port to serve metrics on (default: 9090)")
 @click.option("--host", type=str, default=None,
-              help="Host to bind to (default: 0.0.0.0)")
+              help="Host to bind to (default: 127.0.0.1; use 0.0.0.0 to expose on all interfaces)")
 @click.pass_context
 def metrics(ctx, port, host):
     """Start a Prometheus metrics endpoint.

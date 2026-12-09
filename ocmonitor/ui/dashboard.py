@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from rich.console import Console
 from rich.layout import Layout
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -50,8 +51,8 @@ class DashboardUI:
             # Show workflow info with sub-agent count
             header_text = (
                 f"[dashboard.header]OpenCode Live Dashboard[/dashboard.header]  "
-                f"[metric.label]Project:[/metric.label] [dashboard.project]{workflow.project_name}[/dashboard.project]  "
-                f"[metric.label]Session:[/metric.label] [dashboard.session]{workflow.display_title}[/dashboard.session]  "
+                f"[metric.label]Project:[/metric.label] [dashboard.project]{escape(workflow.project_name)}[/dashboard.project]  "
+                f"[metric.label]Session:[/metric.label] [dashboard.session]{escape(workflow.display_title)}[/dashboard.session]  "
                 f"[metric.label]Updated:[/metric.label] [metric.value]{current_time}[/metric.value]  "
                 f"[metric.label]Workflow:[/metric.label] [dashboard.info]{workflow.session_count} sessions[/dashboard.info] "
                 f"[metric.label]([/metric.label][metric.value]1 main + {workflow.sub_agent_count} sub[/metric.value][metric.label])[/metric.label]"
@@ -59,8 +60,8 @@ class DashboardUI:
         else:
             header_text = (
                 f"[dashboard.header]OpenCode Live Dashboard[/dashboard.header]  "
-                f"[metric.label]Project:[/metric.label] [dashboard.project]{session.project_name}[/dashboard.project]  "
-                f"[metric.label]Session:[/metric.label] [dashboard.session]{session.display_title}[/dashboard.session]  "
+                f"[metric.label]Project:[/metric.label] [dashboard.project]{escape(session.project_name)}[/dashboard.project]  "
+                f"[metric.label]Session:[/metric.label] [dashboard.session]{escape(session.display_title)}[/dashboard.session]  "
                 f"[metric.label]Updated:[/metric.label] [metric.value]{current_time}[/metric.value]  "
                 f"[metric.label]Interactions:[/metric.label] [metric.value]{session.interaction_count}[/metric.value]"
             )
@@ -130,7 +131,7 @@ class DashboardUI:
         total_cost = session.calculate_total_cost(pricing_data)
 
         if quota:
-            percentage = min(100, float(total_cost / quota) * 100)
+            percentage = float(total_cost / quota) * 100
             progress_bar = self.create_compact_progress_bar(percentage)
             cost_color = self.get_cost_color(percentage)
 
@@ -187,7 +188,7 @@ class DashboardUI:
             rate_str = f" - {output_rate:.1f} tok/s" if output_rate > 0 else ""
             
             model_lines.append(
-                f"[metric.label]{model_name}[/metric.label]  -  "
+                f"[metric.label]{escape(model_name)}[/metric.label]  -  "
                 f"[metric.value]{stats['tokens'].total:,}[/metric.value] [metric.tokens]tok[/metric.tokens]  "
                 f"[metric.cost]{self._fmt_cost(stats['cost'])}[/metric.cost]  -  "
                 f"context {context_bar}{rate_str}"
@@ -314,7 +315,7 @@ class DashboardUI:
         total_cost = session.calculate_total_cost(pricing_data)
 
         if quota:
-            percentage = min(100, float(total_cost / quota) * 100)
+            percentage = float(total_cost / quota) * 100
             progress_bar = self.create_compact_progress_bar(percentage, 10)
             cost_color = self.get_cost_color(percentage)
             cost_section = (
@@ -377,7 +378,7 @@ class DashboardUI:
         total_cost = workflow.calculate_total_cost(pricing_data)
 
         if quota:
-            percentage = min(100, float(total_cost / quota) * 100)
+            percentage = float(total_cost / quota) * 100
             progress_bar = self.create_compact_progress_bar(percentage, 10)
             cost_color = self.get_cost_color(percentage)
             cost_section = (
@@ -444,8 +445,8 @@ class DashboardUI:
             file_name = "..." + file_name[-17:]
 
         file_text = (
-            f"[metric.label]File:[/metric.label] [metric.value]{file_name}[/metric.value]\n"
-            f"[metric.label]Model:[/metric.label] [metric.value]{recent_file.model_id[:35]}[/metric.value]"
+            f"[metric.label]File:[/metric.label] [metric.value]{escape(file_name)}[/metric.value]\n"
+            f"[metric.label]Model:[/metric.label] [metric.value]{escape(recent_file.model_id[:35])}[/metric.value]"
         )
 
         if recent_file.time_data and recent_file.time_data.duration_ms:
@@ -490,7 +491,7 @@ class DashboardUI:
             color = self.get_tool_color(success_rate)
 
             lines.append(
-                f"[metric.label]{tool_name:<12}[/metric.label] "
+                f"[metric.label]{escape(f'{tool_name:<12}')}[/metric.label] "
                 f"[metric.value]{stat.total_calls:>4}[/metric.value] "
                 f"[{color}]{bar}[/{color}]"
             )
@@ -586,7 +587,7 @@ class DashboardUI:
             color = self.get_tool_color(success_rate)
 
             lines.append(
-                f"[metric.label]{tool_name:<12}[/metric.label] "
+                f"[metric.label]{escape(f'{tool_name:<12}')}[/metric.label] "
                 f"[metric.value]{stat.total_calls:>3}[/metric.value] "
                 f"[{color}]{bar}[/{color}]"
             )
@@ -633,8 +634,24 @@ class DashboardUI:
         per_model_output_rates = per_model_output_rates or {}
         per_model_context = per_model_context or {}
 
+        def resolve_model_key(model_name: str) -> str:
+            """Map a tool-stats model name onto the display-model key.
+
+            Tool stats carry the bare, lowercased model ID ("claude-sonnet-4"),
+            while the breakdown, rate and context dicts are keyed by display
+            model ("anthropic/claude-sonnet-4").
+            """
+            if model_name in model_breakdown:
+                return model_name
+            wanted = model_name.lower()
+            for key in model_breakdown:
+                if key.lower() == wanted or key.split("/", 1)[-1].lower() == wanted:
+                    return key
+            return model_name
+
         def get_model_info(model_name: str):
             """Return tokens, cost, context usage, and output rate for a model."""
+            model_name = resolve_model_key(model_name)
             if model_name in model_breakdown:
                 stats = model_breakdown[model_name]
                 tokens = stats.get("tokens", {}).total if hasattr(stats.get("tokens", {}), "total") else stats.get("tokens", 0)
@@ -904,7 +921,7 @@ class DashboardUI:
         total_cost = workflow.calculate_total_cost(pricing_data)
 
         if quota:
-            percentage = min(100, float(total_cost / quota) * 100)
+            percentage = float(total_cost / quota) * 100
             progress_bar = self.create_compact_progress_bar(percentage)
             cost_color = self.get_cost_color(percentage)
 
@@ -975,7 +992,7 @@ class DashboardUI:
             rate_str = f" - {output_rate:.1f} tok/s" if output_rate > 0 else ""
             
             model_lines.append(
-                f"[metric.label]{model_name}[/metric.label]  -  "
+                f"[metric.label]{escape(model_name)}[/metric.label]  -  "
                 f"[metric.value]{stats['tokens']:,}[/metric.value] [metric.tokens]tok[/metric.tokens]  "
                 f"[metric.cost]{self._fmt_cost(stats['cost'])}[/metric.cost]  -  "
                 f"context {context_bar}{rate_str}"
