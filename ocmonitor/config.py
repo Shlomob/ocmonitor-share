@@ -106,6 +106,9 @@ class CurrencyConfig(BaseModel):
     # Remote rate fetching
     remote_rates: bool = Field(default=False)
     remote_rates_url: str = Field(default="https://api.frankfurter.dev/v1/latest?base=USD")
+    # Optional Frankfurter-compatible URL, asked only when remote_rates_url
+    # fails and no usable stale cache exists; "" (default) disables it
+    remote_rates_fallback_url: str = Field(default="")
     remote_rates_timeout_seconds: int = Field(default=8, ge=1, le=60)
     remote_rates_cache_ttl_hours: int = Field(default=24, ge=1, le=168)
     remote_rates_cache_path: str = Field(

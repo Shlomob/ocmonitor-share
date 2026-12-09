@@ -696,6 +696,9 @@ display_format = "symbol_prefix"
 # Live rate fetching from frankfurter.dev (free, no API key)
 remote_rates = false
 remote_rates_url = "https://api.frankfurter.dev/v1/latest?base=USD"
+# Optional Frankfurter-compatible URL, asked only when remote_rates_url fails
+# and no usable stale cache exists ("" disables it)
+remote_rates_fallback_url = ""
 remote_rates_timeout_seconds = 8
 remote_rates_cache_ttl_hours = 24
 remote_rates_cache_path = "~/.cache/ocmonitor/exchange_rates.json"
@@ -1040,6 +1043,7 @@ rate = 0.79
 | `decimals` | Decimal places (auto if not set) | `null` |
 | `remote_rates` | Enable live rate fetching | `false` |
 | `remote_rates_url` | Exchange rate API endpoint | frankfurter.dev |
+| `remote_rates_fallback_url` | Frankfurter-compatible endpoint tried when the primary fails and no usable stale cache exists | `""` (off) |
 | `remote_rates_timeout_seconds` | API request timeout | `8` |
 | `remote_rates_cache_ttl_hours` | Cache validity period | `24` |
 
@@ -1087,7 +1091,8 @@ remote_rates_cache_ttl_hours = 24
 2. Downloads latest rates from frankfurter.dev
 3. Caches results locally (24-hour TTL by default)
 4. Falls back to stale cache if fetch fails
-5. Falls back to configured `rate` if no cache available
+5. If there is no usable stale cache, tries `remote_rates_fallback_url` (off unless you set one)
+6. Falls back to configured `rate` if no rate is available
 
 **Cache location:** `~/.cache/ocmonitor/exchange_rates.json`
 

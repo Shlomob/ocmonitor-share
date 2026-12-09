@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ✨ Improvements
 
+- **Optional fallback URL for live exchange rates** — new `[currency] remote_rates_fallback_url` setting. When `remote_rates_url` fails and there is no usable stale cache (first run, or `allow_stale_rates_on_error = false`), OCMonitor asks this Frankfurter-compatible URL before falling back to the static `rate`. Off by default (`""`), so no new host is contacted unless you set one. The cache records which URL answered in `source_url`. Based on #56 by @cahthuranag
 - **Over-quota sessions show their real percentage** — `SessionData.duration_percentage`, the live monitor session group, and the live dashboard's 5-hour time bars no longer cap at 100%. A session that ran 7.5 hours now displays `150.0%` with a full bar instead of flattening to `100.0%`. Note: `duration_percentage` is a computed field in JSON exports, so exported values can now exceed 100
 
 ## [1.0.5] - 2026-10-22

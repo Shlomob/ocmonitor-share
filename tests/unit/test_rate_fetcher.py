@@ -95,6 +95,91 @@ class TestGetExchangeRate:
 
         assert result == Decimal("0.75")
 
+    def test_primary_failure_uses_fallback_url(self, tmp_path):
+        cfg = _make_currency_config(
+            tmp_path, remote_rates_fallback_url="https://fallback.example/latest?base=USD"
+        )
+
+        with patch(
+            "ocmonitor.services.rate_fetcher.fetch_exchange_rates",
+            side_effect=[None, {"rates": {"GBP": 0.83}}],
+        ) as mock_fetch:
+            result = get_exchange_rate(cfg)
+
+        assert result == Decimal("0.83")
+        assert mock_fetch.call_count == 2
+        assert mock_fetch.call_args_list[1].args[0] == cfg.remote_rates_fallback_url
+        cached = load_cached_payload(Path(cfg.remote_rates_cache_path))
+        assert cached["source_url"] == cfg.remote_rates_fallback_url
+
+    def test_empty_fallback_url_is_not_fetched(self, tmp_path):
+        cfg = _make_currency_config(tmp_path, remote_rates_fallback_url="")
+
+        with patch(
+            "ocmonitor.services.rate_fetcher.fetch_exchange_rates",
+            return_value=None,
+        ) as mock_fetch:
+            result = get_exchange_rate(cfg)
+
+        assert result is None
+        mock_fetch.assert_called_once()
+
+    def test_fallback_url_is_off_by_default(self):
+        assert CurrencyConfig().remote_rates_fallback_url == ""
+
+    def test_stale_cache_wins_over_fallback_url(self, tmp_path):
+        cfg = _make_currency_config(
+            tmp_path,
+            allow_stale_rates_on_error=True,
+            remote_rates_fallback_url="https://fallback.example/latest?base=USD",
+        )
+        cache_path = Path(cfg.remote_rates_cache_path)
+        past = datetime.now(timezone.utc) - timedelta(hours=1)
+        save_cached_payload_atomic(
+            cache_path,
+            {
+                "schema_version": 1,
+                "expires_at": past.isoformat(),
+                "payload": {"rates": {"GBP": 0.75}},
+            },
+        )
+
+        with patch(
+            "ocmonitor.services.rate_fetcher.fetch_exchange_rates",
+            return_value=None,
+        ) as mock_fetch:
+            result = get_exchange_rate(cfg)
+
+        assert result == Decimal("0.75")
+        mock_fetch.assert_called_once()
+        assert mock_fetch.call_args.args[0] == cfg.remote_rates_url
+
+    def test_fallback_used_when_stale_cache_disallowed(self, tmp_path):
+        cfg = _make_currency_config(
+            tmp_path,
+            allow_stale_rates_on_error=False,
+            remote_rates_fallback_url="https://fallback.example/latest?base=USD",
+        )
+        cache_path = Path(cfg.remote_rates_cache_path)
+        past = datetime.now(timezone.utc) - timedelta(hours=1)
+        save_cached_payload_atomic(
+            cache_path,
+            {
+                "schema_version": 1,
+                "expires_at": past.isoformat(),
+                "payload": {"rates": {"GBP": 0.75}},
+            },
+        )
+
+        with patch(
+            "ocmonitor.services.rate_fetcher.fetch_exchange_rates",
+            side_effect=[None, {"rates": {"GBP": 0.81}}],
+        ) as mock_fetch:
+            result = get_exchange_rate(cfg)
+
+        assert result == Decimal("0.81")
+        assert mock_fetch.call_count == 2
+
     def test_stale_cache_fetch_failure_returns_none_when_disallowed(self, tmp_path):
         cfg = _make_currency_config(tmp_path, allow_stale_rates_on_error=False)
         cache_path = Path(cfg.remote_rates_cache_path)
